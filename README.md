@@ -242,3 +242,23 @@ The React dashboard persists and syncs operational workspaces directly with Fire
 - `VITE_FULFILLMENT_API_URL` (e.g., `https://fulfillment.example.com`)
 - `VITE_SUPPORT_API_URL` (e.g., `https://support.example.com`)
 
+---
+
+## 7. Publishing to a Public GitHub Repository
+
+This repository is configured for safe public GitHub hosting:
+- **No private secrets committed**: `.gitignore` excludes `.env*` (keeping only `.env.example`), `node_modules/`, `dist/`, `.vercel/`, Python `.venv/` / `__pycache__/`, and Firebase debug logs.
+- **Public Firebase client config (`firebase-applet-config.json`)**: Firebase web `apiKey` / `projectId` values are public app identifiers—access control is enforced by `firestore.rules` (authenticated + email-verified ownership). As an extra hardening step for public repositories, you can restrict the browser API key by **HTTP referrer** (`localhost:*` and `https://*.vercel.app/*`) in **Google Cloud Console -> APIs & Services -> Credentials**.
+- **CI included**: `.github/workflows/ci.yml` automatically validates TypeScript types, Firestore security rules (`eslint`), Vite production builds, and FastAPI syntax/seed JSON on push and pull requests.
+
+### Quick Push Commands
+```bash
+git init
+git add .
+git commit -m "Initial commit: CoSys by PT Sepuh Trismatek Nusa"
+git branch -M main
+git remote add origin https://github.com/<your-username>/<your-repo>.git
+git push -u origin main
+```
+
+
