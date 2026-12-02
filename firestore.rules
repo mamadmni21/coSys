@@ -1,0 +1,334 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core security primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedSignedIn() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShortId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId))
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMerchant(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'tier', 'account_owner', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'tier', 'account_owner', 'createdAt', 'updatedAt'])
+        && isValidShortId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.tier in ['STANDARD', 'ENTERPRISE']
+        && data.account_owner is string && data.account_owner.size() >= 2 && data.account_owner.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInventoryItem(data) {
+      return data.keys().hasAll(['sku', 'ownerId', 'item_name', 'available_qty', 'reorder_threshold', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['sku', 'ownerId', 'item_name', 'available_qty', 'reorder_threshold', 'createdAt', 'updatedAt'])
+        && isValidShortId(data.sku) && data.sku.size() >= 2
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.item_name is string && data.item_name.size() >= 2 && data.item_name.size() <= 160
+        && data.available_qty is int && data.available_qty >= 0
+        && data.reorder_threshold is int && data.reorder_threshold >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShipment(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'merchant_id', 'sku', 'item_name', 'quantity', 'status', 'eta_date', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'merchant_id', 'sku', 'item_name', 'quantity', 'status', 'delay_reason', 'eta_date', 'createdAt', 'updatedAt'])
+        && isValidShortId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidShortId(data.merchant_id)
+        && isValidShortId(data.sku) && data.sku.size() >= 2
+        && data.item_name is string && data.item_name.size() >= 2 && data.item_name.size() <= 160
+        && data.quantity is int && data.quantity >= 1
+        && data.status in ['ON_TIME', 'DELAYED', 'DELIVERED']
+        && (!('delay_reason' in data) || data.delay_reason == null || (data.delay_reason is string && data.delay_reason.size() <= 500))
+        && isValidDateString(data.eta_date)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTicket(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'merchant_id', 'subject', 'priority', 'status', 'notes', 'agent_name', 'sla_target_hours', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'merchant_id', 'shipment_id_ref', 'subject', 'priority', 'status', 'notes', 'agent_name', 'resolution_hours', 'sla_target_hours', 'createdAt', 'updatedAt'])
+        && isValidShortId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidShortId(data.merchant_id)
+        && (!('shipment_id_ref' in data) || data.shipment_id_ref == null || isValidShortId(data.shipment_id_ref))
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 200
+        && data.priority in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        && data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED']
+        && data.notes is string && data.notes.size() <= 2000
+        && data.agent_name is string && data.agent_name.size() >= 2 && data.agent_name.size() <= 100
+        && (!('resolution_hours' in data) || data.resolution_hours == null || (data.resolution_hours is number && data.resolution_hours >= 0))
+        && data.sla_target_hours is number && data.sla_target_hours > 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResolutionTrendPoint(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'dateLabel', 'sortOrder', 'avgResolutionHours', 'p90ResolutionHours', 'resolvedCount', 'slaCompliancePct', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'dateLabel', 'sortOrder', 'avgResolutionHours', 'p90ResolutionHours', 'resolvedCount', 'slaCompliancePct', 'createdAt', 'updatedAt'])
+        && isValidShortId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.dateLabel is string && data.dateLabel.size() >= 3 && data.dateLabel.size() <= 32
+        && data.sortOrder is int && data.sortOrder >= 0
+        && data.avgResolutionHours is number && data.avgResolutionHours >= 0
+        && data.p90ResolutionHours is number && data.p90ResolutionHours >= 0
+        && data.resolvedCount is int && data.resolvedCount >= 0
+        && data.slaCompliancePct is number && data.slaCompliancePct >= 0 && data.slaCompliancePct <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users collection (PII isolated strictly to owner)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Workspaces collection
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn() && isValidId(workspaceId) && (workspaceId == request.auth.uid || (resource != null && existing().ownerId == request.auth.uid));
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedSignedIn()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().id == workspaceId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedSignedIn()
+        && isValidId(workspaceId)
+        && existing().ownerId == request.auth.uid
+        && isValidWorkspace(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+      allow delete: if isVerifiedSignedIn() && isValidId(workspaceId) && existing().ownerId == request.auth.uid;
+
+      // Merchants subcollection
+      match /merchants/{merchantId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidShortId(merchantId) && isWorkspaceOwner(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedSignedIn()
+          && isValidId(workspaceId)
+          && isValidShortId(merchantId)
+          && isValidMerchant(incoming())
+          && incoming().id == merchantId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerifiedSignedIn()
+          && isValidId(workspaceId)
+          && isValidShortId(merchantId)
+          && isValidMerchant(incoming())
+          && isWorkspaceOwner(workspaceId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tier', 'account_owner', 'updatedAt']);
+        allow delete: if isVerifiedSignedIn() && isValidId(workspaceId) && isValidShortId(merchantId) && isWorkspaceOwner(workspaceId);
+      }
+
+      // Inventory subcollection
+      match /inventory/{sku} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidShortId(sku) && isWorkspaceOwner(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedSignedIn()
+          && isValidId(workspaceId)
+          && isValidShortId(sku)
+          && isValidInventoryItem(incoming())
+          && incoming().sku == sku
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerifiedSignedIn()
+          && isValidId(workspaceId)
+          && isValidShortId(sku)
+          && isValidInventoryItem(incoming())
+          && isWorkspaceOwner(workspaceId)
+          && incoming().sku == existing().sku
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['available_qty', 'reorder_threshold', 'item_name', 'updatedAt']);
+        allow delete: if isVerifiedSignedIn() && isValidId(workspaceId) && isValidShortId(sku) && isWorkspaceOwner(workspaceId);
+      }
+
+      // Shipments subcollection
+      match /shipments/{shipmentId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidShortId(shipmentId) && isWorkspaceOwner(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedSignedIn()
+          && isValidId(workspaceId)
+          && isValidShortId(shipmentId)
+          && isValidShipment(incoming())
+          && incoming().id == shipmentId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId)
+          && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/merchants/$(incoming().merchant_id))
+          && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/inventory/$(incoming().sku));
+        allow update: if isVerifiedSignedIn()
+          && isValidId(workspaceId)
+          && isValidShortId(shipmentId)
+          && isValidShipment(incoming())
+          && isWorkspaceOwner(workspaceId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().merchant_id == existing().merchant_id
+          && incoming().sku == existing().sku
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Reschedule ETA & delay note
+            incoming().diff(existing()).affectedKeys().hasOnly(['eta_date', 'delay_reason', 'updatedAt']) ||
+            // Action: Transition delivery status
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'delay_reason', 'eta_date', 'updatedAt'])
+          );
+        allow delete: if isVerifiedSignedIn() && isValidId(workspaceId) && isValidShortId(shipmentId) && isWorkspaceOwner(workspaceId);
+      }
+
+      // Tickets subcollection
+      match /tickets/{ticketId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidShortId(ticketId) && isWorkspaceOwner(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedSignedIn()
+          && isValidId(workspaceId)
+          && isValidShortId(ticketId)
+          && isValidTicket(incoming())
+          && incoming().id == ticketId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId)
+          && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/merchants/$(incoming().merchant_id));
+        allow update: if isVerifiedSignedIn()
+          && isValidId(workspaceId)
+          && isValidShortId(ticketId)
+          && isValidTicket(incoming())
+          && isWorkspaceOwner(workspaceId)
+          && existing().status != 'RESOLVED'
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().merchant_id == existing().merchant_id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Escalate ticket priority & append notes
+            incoming().diff(existing()).affectedKeys().hasOnly(['priority', 'status', 'notes', 'updatedAt']) ||
+            // Action: Resolve ticket with recorded resolution_hours
+            (incoming().status == 'RESOLVED' && incoming().resolution_hours is number && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'resolution_hours', 'updatedAt'])) ||
+            // Action: Reassign agent or update notes
+            incoming().diff(existing()).affectedKeys().hasOnly(['agent_name', 'notes', 'updatedAt'])
+          );
+        allow delete: if isVerifiedSignedIn() && isValidId(workspaceId) && isValidShortId(ticketId) && isWorkspaceOwner(workspaceId);
+      }
+
+      // Resolution Trends subcollection
+      match /resolutionTrends/{trendId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidShortId(trendId) && isWorkspaceOwner(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedSignedIn()
+          && isValidId(workspaceId)
+          && isValidShortId(trendId)
+          && isValidResolutionTrendPoint(incoming())
+          && incoming().id == trendId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerifiedSignedIn()
+          && isValidId(workspaceId)
+          && isValidShortId(trendId)
+          && isValidResolutionTrendPoint(incoming())
+          && isWorkspaceOwner(workspaceId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['avgResolutionHours', 'p90ResolutionHours', 'resolvedCount', 'slaCompliancePct', 'updatedAt']);
+        allow delete: if isVerifiedSignedIn() && isValidId(workspaceId) && isValidShortId(trendId) && isWorkspaceOwner(workspaceId);
+      }
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "merchants": [
+    {
+      "id": "merch-ent-01",
+      "name": "Apex Global Logistics",
+      "tier": "ENTERPRISE",
+      "account_owner": "Elena Rostova"
+    },
+    {
+      "id": "merch-ent-02",
+      "name": "Northstar Cold Chain",
+      "tier": "ENTERPRISE",
+      "account_owner": "Marcus Vance"
+    },
+    {
+      "id": "merch-ent-03",
+      "name": "Kestrel Freight Systems",
+      "tier": "ENTERPRISE",
+      "account_owner": "Priya Nair"
+    },
+    {
+      "id": "merch-std-01",
+      "name": "Harborline Packaging Co.",
+      "tier": "STANDARD",
+      "account_owner": "Devon Brooks"
+    },
+    {
+      "id": "merch-std-02",
+      "name": "Verdant Urban Grocers",
+      "tier": "STANDARD",
+      "account_owner": "Sora Takahashi"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "TKT-5001",
+      "merchant_id": "merch-ent-01",
+      "shipment_id_ref": "SHP-1001",
+      "subject": "Enterprise dock rollout blocked by delayed scanner shipment SHP-1001",
+      "priority": "CRITICAL",
+      "status": "OPEN",
+      "notes": "Merchant Operations VP requested expedited split-shipment of 10 units while replenishment clears."
+    },
+    {
+      "id": "TKT-5002",
+      "merchant_id": "merch-ent-02",
+      "shipment_id_ref": null,
+      "subject": "Missing Q4 cold-chain sensor ETA and customs escalation brief",
+      "priority": "HIGH",
+      "status": "OPEN",
+      "notes": "Merchant opened general SLA inquiry without specifying shipment ID; cross-reference delayed Northstar orders."
+    },
+    {
+      "id": "TKT-5003",
+      "merchant_id": "merch-ent-03",
+      "shipment_id_ref": "SHP-1005",
+      "subject": "Confirm commissioning checklist for delivered diverter modules",
+      "priority": "LOW",
+      "status": "RESOLVED",
+      "notes": "Signed POD verified and firmware calibration docs sent to site lead. Resolved in 2.4h."
+    },
+    {
+      "id": "TKT-5004",
+      "merchant_id": "merch-std-01",
+      "shipment_id_ref": "SHP-1004",
+      "subject": "Thermal label roll backorder alert before peak week",
+      "priority": "MEDIUM",
+      "status": "IN_PROGRESS",
+      "notes": "Allocated 8 emergency rolls from East Coast overflow depot; awaiting carrier pickup scan."
+    },
+    {
+      "id": "TKT-5005",
+      "merchant_id": "merch-ent-01",
+      "shipment_id_ref": "SHP-1003",
+      "subject": "Pre-arrival ASN manifest verification for RFID gate readers",
+      "priority": "MEDIUM",
+      "status": "RESOLVED",
+      "notes": "EDI 856 ASN validated with zero discrepancies. Resolved in 1.8h."
+    },
+    {
+      "id": "TKT-5006",
+      "merchant_id": "merch-std-02",
+      "shipment_id_ref": "SHP-1006",
+      "subject": "Request calibration certificates for IoT telemetry batch",
+      "priority": "LOW",
+      "status": "RESOLVED",
+      "notes": "ISO-17025 calibration PDFs attached to merchant portal. Resolved in 3.1h."
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "inventory": [
+    {
+      "sku": "SKU-IND-402",
+      "item_name": "Industrial Barcode Scanner Pro",
+      "available_qty": 8,
+      "reorder_threshold": 25
+    },
+    {
+      "sku": "SKU-PKG-118",
+      "item_name": "Thermal Shipping Label Rolls (4x6, 20-Pack)",
+      "available_qty": 18,
+      "reorder_threshold": 20
+    },
+    {
+      "sku": "SKU-IOT-900",
+      "item_name": "Cryo-Temp IoT Telemetry Sensor",
+      "available_qty": 140,
+      "reorder_threshold": 30
+    },
+    {
+      "sku": "SKU-RFID-210",
+      "item_name": "UHF Pallet RFID Gate Reader",
+      "available_qty": 310,
+      "reorder_threshold": 50
+    },
+    {
+      "sku": "SKU-CON-775",
+      "item_name": "Automated Conveyor Diverter Module",
+      "available_qty": 65,
+      "reorder_threshold": 40
+    }
+  ],
+  "shipments": [
+    {
+      "id": "SHP-1001",
+      "merchant_id": "merch-ent-01",
+      "sku": "SKU-IND-402",
+      "item_name": "Industrial Barcode Scanner Pro",
+      "quantity": 45,
+      "status": "DELAYED",
+      "delay_reason": "Low warehouse inventory (available_qty 8 below reorder_threshold 25); awaiting Tier-1 supplier replenishment.",
+      "eta_date": "2026-12-06"
+    },
+    {
+      "id": "SHP-1002",
+      "merchant_id": "merch-ent-02",
+      "sku": "SKU-IOT-900",
+      "item_name": "Cryo-Temp IoT Telemetry Sensor",
+      "quantity": 120,
+      "status": "DELAYED",
+      "delay_reason": "Customs documentation inspection hold at Rotterdam distribution hub.",
+      "eta_date": "2026-12-08"
+    },
+    {
+      "id": "SHP-1003",
+      "merchant_id": "merch-ent-01",
+      "sku": "SKU-RFID-210",
+      "item_name": "UHF Pallet RFID Gate Reader",
+      "quantity": 18,
+      "status": "ON_TIME",
+      "delay_reason": null,
+      "eta_date": "2026-12-03"
+    },
+    {
+      "id": "SHP-1004",
+      "merchant_id": "merch-std-01",
+      "sku": "SKU-PKG-118",
+      "item_name": "Thermal Shipping Label Rolls (4x6, 20-Pack)",
+      "quantity": 15,
+      "status": "DELAYED",
+      "delay_reason": "Near-threshold label stock allocation split across regional fulfillment centers.",
+      "eta_date": "2026-12-05"
+    },
+    {
+      "id": "SHP-1005",
+      "merchant_id": "merch-ent-03",
+      "sku": "SKU-CON-775",
+      "item_name": "Automated Conveyor Diverter Module",
+      "quantity": 12,
+      "status": "DELIVERED",
+      "delay_reason": null,
+      "eta_date": "2026-11-29"
+    },
+    {
+      "id": "SHP-1006",
+      "merchant_id": "merch-std-02",
+      "sku": "SKU-IOT-900",
+      "item_name": "Cryo-Temp IoT Telemetry Sensor",
+      "quantity": 30,
+      "status": "ON_TIME",
+      "delay_reason": null,
+      "eta_date": "2026-12-04"
+    }
+  ]
+}

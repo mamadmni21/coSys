@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Ops Control Tower",
+  "description": "Fulfillment and merchant support operations dashboard with Chart.js ticket resolution analytics, agent performance tracking, Firebase Auth, and Firestore persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
