@@ -227,7 +227,7 @@ This project is preconfigured for static SPA hosting on **Vercel** (`vercel.json
 - **Framework Preset**: `Vite`
 - **Build Command**: `npm run build`
 - **Output Directory**: `dist`
-- **Node.js Version**: `20.x` or newer (`>=20.0.0` in `package.json`)
+- **Node.js Version**: `22.x` (`>=22.12.0` in `package.json`)
 
 ### Required Post-Deploy Step: Firebase Authorized Domains
 After Vercel assigns your deployment URL (for example `https://your-app.vercel.app` or a custom domain):
